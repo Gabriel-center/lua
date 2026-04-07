@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Você foi à Lua — Missão Artemis II</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --deep: #020812;
+    --navy: #071428;
+    --mid: #0d2244;
+    --artemis-blue: #1a4a8a;
+    --silver: #c8d8e8;
+    --lunar: #e8f0f8;
+    --red: #c0392b;
+    --red-bright: #e74c3c;
+    --gold: #d4a843;
+    --gold-pale: #f0d080;
+    --white: #f5f8ff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--deep);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  .stars-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .stars-layer canvas { width: 100%; height: 100%; }
+  .bg-gradient {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(26,74,138,0.14) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 85% 100%, rgba(192,57,43,0.07) 0%, transparent 50%);
+  }
+  .noise {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.022;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100svh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 60px 24px 100px; text-align: center;
+  }
+  .nasa-badge {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 44px;
+    opacity: 0; animation: fadeUp 1s 0.3s forwards;
+  }
+  .nasa-logo { width: 42px; height: 42px; }
+  .nasa-text {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 11px;
+    font-weight: 500; letter-spacing: 0.18em; color: var(--silver);
+    text-transform: uppercase; line-height: 1.4; text-align: left;
+  }
+  .mission-tag {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 11px;
+    letter-spacing: 0.3em; color: var(--red-bright); text-transform: uppercase;
+    margin-bottom: 32px; opacity: 0; animation: fadeUp 1s 0.6s forwards;
+  }
+  .moon-container {
+    position: relative; width: min(240px, 62vw); height: min(240px, 62vw);
+    margin: 0 auto 44px; opacity: 0; animation: moonReveal 2s 0.5s forwards;
+  }
+  .moon-sphere {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: radial-gradient(circle at 33% 33%,
+      #edf1f8 0%, #ccd8ea 22%, #a0b4cc 50%, #6c7f98 78%, #3c4e64 100%);
+    box-shadow:
+      inset -28px -18px 55px rgba(0,0,15,0.72),
+      inset 8px 8px 28px rgba(255,255,255,0.07),
+      0 0 90px rgba(180,210,255,0.14),
+      0 0 180px rgba(180,210,255,0.05);
+    position: relative; overflow: hidden;
+  }
+  .moon-crater {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, rgba(255,255,255,0.025), rgba(0,0,0,0.22));
+    box-shadow: inset 1px 1px 3px rgba(0,0,0,0.35), inset -1px -1px 2px rgba(255,255,255,0.04);
+  }
+  .moon-glow {
+    position: absolute; inset: -18px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(180,210,255,0.09) 40%, transparent 70%);
+    animation: gPulse 4s ease-in-out infinite;
+  }
+  .live-badge {
+    position: absolute; top: -6px; right: -6px;
+    background: var(--red); color: white;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.14em;
+    padding: 4px 9px; border-radius: 2px;
+    display: flex; align-items: center; gap: 5px; z-index: 2;
+  }
+  .live-dot { width: 5px; height: 5px; background: white; border-radius: 50%; animation: blink 1.2s ease-in-out infinite; }
+  .orbit-ring {
+    position: absolute; inset: -16px; border-radius: 50%;
+    border: 1px solid rgba(200,216,232,0.25);
+    animation: orbitPing 3s ease-out infinite;
+  }
+  .orbit-ring:nth-child(2) { animation-delay: 1s; }
+  .orbit-ring:nth-child(3) { animation-delay: 2s; }
+
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(54px, 15vw, 108px);
+    font-weight: 300; line-height: 0.88; letter-spacing: -0.02em;
+    color: var(--lunar); margin-bottom: 24px;
+    opacity: 0; animation: fadeUp 1.2s 1s forwards;
+  }
+  .hero-title em { font-style: italic; color: var(--gold-pale); }
+
+  .hero-sub {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(12px, 3.2vw, 17px);
+    font-weight: 400; letter-spacing: 0.22em; color: var(--silver);
+    text-transform: uppercase; margin-bottom: 44px;
+    opacity: 0; animation: fadeUp 1s 1.3s forwards;
+  }
+  .dist-box {
+    display: inline-flex; align-items: baseline; gap: 9px;
+    border: 1px solid rgba(200,216,232,0.18); padding: 13px 26px;
+    border-radius: 2px; margin-bottom: 14px;
+    background: rgba(255,255,255,0.025); backdrop-filter: blur(4px);
+    opacity: 0; animation: fadeUp 1s 1.6s forwards;
+  }
+  .dist-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(28px, 7vw, 44px); font-weight: 600;
+    color: var(--gold-pale); letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
+  }
+  .dist-unit {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; letter-spacing: 0.14em; color: var(--silver); text-transform: uppercase;
+  }
+  .dist-label {
+    font-family: 'Barlow', sans-serif; font-size: 11px;
+    letter-spacing: 0.12em; color: rgba(200,216,232,0.5); text-transform: uppercase;
+    margin-bottom: 64px; opacity: 0; animation: fadeUp 1s 1.8s forwards;
+  }
+  .scroll-hint {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    opacity: 0; animation: fadeIn 1s 2.5s forwards; cursor: pointer;
+  }
+  .scroll-hint span {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 10px;
+    letter-spacing: 0.28em; color: rgba(200,216,232,0.35); text-transform: uppercase;
+  }
+  .scroll-arrow { width: 1px; height: 30px; background: linear-gradient(to bottom, rgba(200,216,232,0.38), transparent); animation: sPulse 2s ease-in-out infinite; }
+
+  /* DIVIDER */
+  .sec-div {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 16px;
+    max-width: 680px; margin: 0 auto; padding: 0 24px;
+  }
+  .div-line { flex: 1; height: 1px; background: linear-gradient(to right, transparent, rgba(200,216,232,0.22), transparent); }
+  .div-label {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 10px;
+    letter-spacing: 0.28em; color: rgba(200,216,232,0.32); text-transform: uppercase; white-space: nowrap;
+  }
+
+  /* PASSENGER */
+  .passenger {
+    position: relative; z-index: 1;
+    max-width: 680px; margin: 0 auto; padding: 80px 24px;
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.85s ease, transform 0.85s ease;
+  }
+  .passenger.visible { opacity: 1; transform: translateY(0); }
+
+  .pass-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 38px; flex-wrap: wrap; gap: 10px;
+  }
+  .pass-num { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 0.26em; color: rgba(200,216,232,0.35); text-transform: uppercase; }
+  .pass-id  { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 0.16em; color: rgba(200,216,232,0.3); }
+
+  .p-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(40px, 10.5vw, 76px);
+    font-weight: 300; line-height: 1; color: var(--lunar); letter-spacing: -0.02em; margin-bottom: 8px;
+  }
+  .p-name .nick {
+    font-style: italic; color: var(--gold-pale);
+    font-size: 0.52em; display: block; margin-bottom: 6px; font-weight: 300;
+  }
+  .p-sub {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 12px;
+    letter-spacing: 0.3em; color: var(--red-bright); text-transform: uppercase; margin-bottom: 50px;
+  }
+  .msg {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(19px, 4.5vw, 25px);
+    font-weight: 300; line-height: 1.72; color: rgba(232,240,248,0.87); margin-bottom: 40px;
+  }
+  .msg strong { font-weight: 600; color: var(--lunar); }
+  .msg em { font-style: italic; color: var(--gold-pale); }
+  .msg p + p { margin-top: 1.2em; }
+
+  .detail {
+    font-family: 'Barlow', sans-serif;
+    font-size: clamp(14px, 3.5vw, 15.5px);
+    font-weight: 300; line-height: 1.85; color: rgba(200,216,232,0.62);
+    border-left: 2px solid rgba(200,216,232,0.14); padding-left: 20px; margin-bottom: 44px;
+  }
+
+  .boarding-strip {
+    display: flex; border: 1px solid rgba(200,216,232,0.13);
+    border-radius: 3px; overflow: hidden; margin-bottom: 40px;
+    background: rgba(255,255,255,0.018);
+  }
+  .s-accent { width: 5px; flex-shrink: 0; }
+  .s-accent.blue { background: var(--artemis-blue); }
+  .s-accent.red  { background: var(--red); }
+  .s-body {
+    padding: 20px 22px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 15px 28px; flex: 1;
+  }
+  .s-field label {
+    display: block; font-family: 'Barlow Condensed', sans-serif;
+    font-size: 9px; letter-spacing: 0.26em; color: rgba(200,216,232,0.38);
+    text-transform: uppercase; margin-bottom: 3px;
+  }
+  .s-field span {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 14px;
+    font-weight: 500; letter-spacing: 0.05em; color: var(--silver);
+  }
+
+  /* FAMILY */
+  .family-sec {
+    position: relative; z-index: 1; max-width: 680px; margin: 0 auto;
+    padding: 60px 24px 110px; text-align: center;
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.85s ease, transform 0.85s ease;
+  }
+  .family-sec.visible { opacity: 1; transform: translateY(0); }
+
+  .poem {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: clamp(17px, 4.2vw, 23px); font-weight: 300;
+    line-height: 1.95; color: rgba(200,216,232,0.68);
+    padding: 44px 0;
+  }
+  .fam-fact {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(19px, 4.8vw, 30px);
+    font-weight: 300; line-height: 1.6; color: rgba(232,240,248,0.74); margin-bottom: 44px;
+  }
+  .fam-fact strong { font-weight: 600; color: var(--lunar); }
+  .fam-fact em { font-style: italic; color: var(--gold-pale); }
+
+  .sig {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: clamp(14px, 3.5vw, 18px); color: rgba(200,216,232,0.38); margin-top: 60px;
+  }
+  .sig strong {
+    display: block; font-style: normal; font-weight: 300;
+    font-size: clamp(18px, 4.5vw, 24px); color: rgba(200,216,232,0.6); margin-top: 10px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes moonReveal { 0% { opacity:0; transform:scale(.88); filter:blur(8px); } 60% { filter:blur(0); } 100% { opacity:1; transform:scale(1); filter:blur(0); } }
+  @keyframes gPulse { 0%,100% { opacity:.55; transform:scale(1); } 50% { opacity:1; transform:scale(1.06); } }
+  @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+  @keyframes orbitPing { 0% { transform:scale(1); opacity:.7; } 100% { transform:scale(2.6); opacity:0; } }
+  @keyframes sPulse { 0%,100% { opacity:.38; } 50% { opacity:.75; } }
+
+  @media (max-width: 480px) {
+    .s-body { grid-template-columns: 1fr; gap: 12px; }
+    .pass-header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+<div class="noise"></div>
+<div class="stars-layer"><canvas id="stars"></canvas></div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="nasa-badge">
+    <svg class="nasa-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="50" rx="48" ry="48" fill="#0033a0"/>
+      <path d="M14 50 Q50 20 86 50" stroke="white" stroke-width="3" fill="none"/>
+      <path d="M14 50 Q50 80 86 50" stroke="white" stroke-width="3" fill="none"/>
+      <text x="50" y="57" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="white">NASA</text>
+      <ellipse cx="50" cy="50" rx="48" ry="13" fill="none" stroke="#fc3d21" stroke-width="5"/>
+    </svg>
+    <div class="nasa-text">National Aeronautics<br>and Space Administration</div>
+  </div>
+
+  <div class="mission-tag">Boarding Pass · Missão Artemis II · Abril 2026</div>
+
+  <div class="moon-container">
+    <div class="orbit-ring"></div>
+    <div class="orbit-ring"></div>
+    <div class="orbit-ring"></div>
+    <div class="moon-sphere">
+      <div class="moon-crater" style="width:18%;height:18%;top:27%;left:22%;"></div>
+      <div class="moon-crater" style="width:10%;height:10%;top:53%;left:63%;"></div>
+      <div class="moon-crater" style="width:13%;height:13%;top:14%;left:56%;"></div>
+      <div class="moon-crater" style="width:7%;height:7%;top:68%;left:34%;"></div>
+      <div class="moon-crater" style="width:8%;height:8%;top:42%;left:74%;"></div>
+    </div>
+    <div class="moon-glow"></div>
+    <div class="live-badge"><div class="live-dot"></div>AO VIVO</div>
+  </div>
+
+  <h1 class="hero-title">Você<br>foi à <em>Lua.</em></h1>
+  <p class="hero-sub">Família Santos · Artemis II · Kennedy Space Center</p>
+
+  <div class="dist-box">
+    <span class="dist-num" id="dist">652.760</span>
+    <span class="dist-unit">km da Terra</span>
+  </div>
+  <p class="dist-label">distância estimada da Orion neste momento</p>
+
+  <div class="scroll-hint" onclick="document.getElementById('amanda').scrollIntoView({behavior:'smooth'})">
+    <span>Continue lendo</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- DIVIDER -->
+<div class="sec-div">
+  <div class="div-line"></div>
+  <div class="div-label">Passageira 01</div>
+  <div class="div-line"></div>
+</div>
+
+<!-- AMANDA -->
+<section class="passenger" id="amanda">
+  <div class="pass-header">
+    <div class="pass-num">Boarding Pass · Artemis II</div>
+    <div class="pass-id">M2026238900AII</div>
+  </div>
+  <div class="p-name">
+    <span class="nick">Mô</span>
+    Amanda Euzébio<br>dos Santos
+  </div>
+  <div class="p-sub">A mulher da minha Vida</div>
+
+  <div class="msg">
+    <p>Você sempre olhou pra Lua de um jeito diferente. Como se ela pertencesse a você ou você a ela.</p>
+    <p>Agora é oficial.</p>
+    <p>Em janeiro deste ano, eu peguei o seu nome, <em>Amanda Euzébio dos Santos</em>, o nome que você vai ter logo em breve, e mandei pra dentro de uma nave espacial da NASA junto com quatro astronautas. Seu nome está num cartão SD dentro da Orion, que decolou em 1º de abril de 2026.</p>
+    <p>E hoje, <strong>agora, enquanto você lê isso</strong>, a nave está realizando o sobrevoo mais próximo da superfície lunar. Seu nome está rodeando a Lua neste exato momento.</p>
+  </div>
+
+  <div class="boarding-strip">
+    <div class="s-accent blue"></div>
+    <div class="s-body">
+      <div class="s-field"><label>Foguete</label><span>SLS (Space Launch System)</span></div>
+      <div class="s-field"><label>Base de Lançamento</label><span>Kennedy Space Center, FL</span></div>
+      <div class="s-field"><label>Nave</label><span>Orion</span></div>
+      <div class="s-field"><label>Destino</label><span>Ao redor da Lua</span></div>
+      <div class="s-field"><label>Milhas Percorridas</label><span>685.000 milhas</span></div>
+      <div class="s-field"><label>Status</label><span style="color:#e74c3c">● Em voo</span></div>
+    </div>
+  </div>
+
+  <div class="detail">
+    A Lua esteve presente nos momentos que mais importaram. Depois das nossas tempestades mais fortes, quando a gente saía lá pra fora e o céu estava limpo... ela estava lá, enorme, brilhando. Como uma testemunha silenciosa de que tudo ia ficar bem. E sempre ficou.
+  </div>
+
+  <div class="msg">
+    <p>Se algum dia você olhou pra cima e desejou estar entre os astros celestes... <br>Agora você está lá.</p>
+    <p><em>Você foi à Lua, Mô.</em></p>
+  </div>
+</section>
+
+<!-- DIVIDER -->
+<div class="sec-div">
+  <div class="div-line"></div>
+  <div class="div-label">Passageira 02</div>
+  <div class="div-line"></div>
+</div>
+
+<!-- ALICE -->
+<section class="passenger" id="alice">
+  <div class="pass-header">
+    <div class="pass-num">Boarding Pass · Artemis II</div>
+    <div class="pass-id">M2026238900AII</div>
+  </div>
+  <div class="p-name">
+    <span class="nick">Filha,</span>
+    Alice Euzébio<br>Santos
+  </div>
+  <div class="p-sub">Passageira mais especial desta missão</div>
+
+  <div class="msg">
+    <p>Você ainda não existe. Ainda não chegou.</p>
+    <p>Mas nós já sabiamos o seu nome. E eu precisava que o universo também soubesse.</p>
+    <p>Então, antes mesmo do seu pulmãozinho inalar o ar pela primeira vez nesse mundo, <strong>o seu nome já tinha ido atééé a Lua.</strong> Viajou 685.000 milhas dentro de uma nave espacial da NASA, ao redor do astro que desde o começo iluminou o amor que vai te criar.</p>
+  </div>
+
+  <div class="boarding-strip">
+    <div class="s-accent red"></div>
+    <div class="s-body">
+      <div class="s-field"><label>Foguete</label><span>SLS (Space Launch System)</span></div>
+      <div class="s-field"><label>Base de Lançamento</label><span>Kennedy Space Center, FL</span></div>
+      <div class="s-field"><label>Nave</label><span>Orion</span></div>
+      <div class="s-field"><label>Destino</label><span>Ao redor da Lua</span></div>
+      <div class="s-field"><label>Milhas Percorridas</label><span>685.000 milhas</span></div>
+      <div class="s-field"><label>Status</label><span style="color:#d4a843">● Muito aguardada</span></div>
+    </div>
+  </div>
+
+  <div class="msg">
+    <p>Quando você crescer e olhar pra Cima, testemunhando essa mesma Lua que a sua mãe sempre amou, eu quero que você saiba que você já esteve lá.</p>
+    <p>Que antes de qualquer outra coisa, você já era amada o suficiente para ir mais longe do que qualquer ser humano já foi. E que se você já esteve até no espaço, você pode chegar onde quiser, filha.</p>
+    <p><em>Vá Conquistar o mundo, meu amor.</em><br>A Lua você já conquistou enquanto nós te esperávamos aqui fora.</p>
+  </div>
+</section>
+
+<!-- DIVIDER -->
+<div class="sec-div">
+  <div class="div-line"></div>
+  <div class="div-label">Santos · 2026</div>
+  <div class="div-line"></div>
+</div>
+
+<!-- FAMILY -->
+<section class="family-sec" id="family">
+  <div class="poem">
+    "A Lua não escolhe a quem iluminar.<br>
+    Mas essa aqui — essa Lua de agora —<br>
+    carrega o nosso nome."
+  </div>
+
+  <div class="fam-fact">
+    O nome da nossa família viajou <em>mais de 652.000 km</em> da Terra — <strong>mais longe do que qualquer outro ser humano já foi na história da humanidade.</strong>
+  </div>
+
+  <div class="fam-fact" style="font-size:clamp(15px,4vw,21px); color:rgba(200,216,232,0.48); margin-top:-16px;">
+    Três passageiros singelos.<br>
+    Uma família que antes de existir, já estava destinada a viajar junta.
+  </div>
+
+  <div class="sig">
+    Com todo o amor que cabe entre a Terra e a Lua...
+    <strong>Jônathas Gabriel</strong>
+  </div>
+</section>
+
+<script>
+// STARS
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let stars = [], t = 0;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  stars = [];
+  const n = Math.floor(canvas.width * canvas.height / 2800);
+  for (let i = 0; i < n; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.3 + 0.2,
+      a: Math.random() * 0.75 + 0.2,
+      sp: Math.random() * 0.003 + 0.001,
+      ph: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  t += 0.012;
+  stars.forEach(s => {
+    const a = s.a * (0.55 + 0.45 * Math.sin(t * s.sp * 50 + s.ph));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(205,220,255,${a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('resize', resize);
+resize();
+draw();
+
+// DISTANCE
+const BASE = 652760;
+function updateDist() {
+  const v = BASE + Math.round(Math.sin(Date.now() / 4000) * 180 + (Math.random() - 0.5) * 60);
+  document.getElementById('dist').textContent = v.toLocaleString('pt-BR');
+}
+updateDist();
+setInterval(updateDist, 2200);
+
+// SCROLL REVEAL
+const revealEls = document.querySelectorAll('.passenger, .family-sec');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+}, { threshold: 0.1 });
+revealEls.forEach(el => io.observe(el));
+</script>
+</body>
+</html>
